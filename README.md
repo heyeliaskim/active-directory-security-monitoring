@@ -120,6 +120,7 @@ To make sure the rule worked as intended, I tested three different scenarios:
 - Failed login attempts across five different accounts triggered an alert.
 - Repeated failed login attempts against a single account did not trigger a password spraying alert.
 - Failed login attempts below the configured threshold did not trigger a password spraying alert.
+  
 The rule worked as expected in all three scenarios.
 
 **Remediation**
