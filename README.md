@@ -2,15 +2,16 @@
 
 ## Overview
 
-This project combines my previous Wazuh SOC Lab and Active Directory Infrastructure Lab to monitor, detect, and investigate suspicious activity within a Windows domain.
+This lab extends my previous Active Directory and Wazuh environments to monitor and investigate security threats within a Windows domain.
 
-I used Group Policy to configure security auditing, Sysmon to collect detailed endpoint activity, and Wazuh to centrally collect and analyze security events.
+Group Policy and Sysmon were used to improve visibility into authentication activity, account changes, and process execution. Security events were collected and analyzed through Wazuh to identify suspicious activity.
 
-The project focuses on three simulated security incidents:
-
+The project focuses on testing detection capabilities and investigating three simulated security incidents:
 - Password spraying
 - Unauthorized privilege escalation
 - Suspicious PowerShell execution
+  
+Each scenario was used to evaluate the available security logs, validate detection rules, and identify evidence of potentially malicious activity.
 
 ## Lab Architecture
 
