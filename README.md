@@ -1,16 +1,18 @@
-# Active Directory Security Monitoring Lab
-
+# 03 — Active Directory Security Monitoring Lab
+Security Auditing, Detection Engineering, Incident Investigation
 ## Overview
 
-This project extends my previous Active Directory and Wazuh environments to implement centralized security monitoring within a Windows domain.
+With centralized identity management established at Woof Technologies, additional security monitoring was needed to identify suspicious authentication activity, unauthorized account changes, and potentially malicious process execution.
+
+This project integrates the existing Active Directory infrastructure with Wazuh to establish centralized security auditing and monitoring within the Windows domain.
 
 Group Policy and Sysmon were used to improve visibility into authentication activity, account changes, and process execution. Security events were collected and analyzed through Wazuh to support threat detection and investigation.
 
-The project focuses on security auditing, centralized event collection, detection rule development, and configuration validation. A simulated password spraying attack was used to test detection capabilities and investigate suspicious authentication activity.
+A simulated password spraying attack was used to validate custom detection rules, investigate suspicious authentication activity, and evaluate domain authentication controls.
 
 ## Lab Architecture
 
-The lab consists of three virtual machines running in VMware Workstation Pro:
+The security monitoring environment consists of three virtual machines running in VMware Workstation Pro:
 
 - **Wazuh Server (Ubuntu Server):** Centralized log collection, security monitoring, and event analysis.
 - **DC01 (Windows Server 2022):** AD DS and DNS.
@@ -21,11 +23,11 @@ The lab consists of three virtual machines running in VMware Workstation Pro:
 
 **1. Wazuh Agents**
 
-Wazuh agents were deployed on DC01 and WIN11-01 and organized into separate groups based on their system roles.
+Wazuh agents were deployed on DC01 and WIN11-01 and organized into separate agent groups based on their system roles.
 
 Domain controllers and workstations have different monitoring requirements. Domain controllers provide visibility into domain authentication and directory changes, while workstations provide visibility into local authentication, process execution, and endpoint activity.
 
-Separate agent groups allow log collection settings to be managed centrally without configuring each system individually.
+Separate agent groups allow log collection settings to be managed centrally based on system roles without configuring each system individually.
 
 <img width="1548" height="644" alt="01-adsm-agents" src="https://github.com/user-attachments/assets/771ef3a1-8a63-47cb-87ca-6fdffa083c41" />
 
@@ -33,7 +35,7 @@ After the workstation hostname changed to WIN11-01, I removed the previous Wazuh
 
 **2. Group Policy**
 
-Separate Group Policy Objects were created for domain controllers and workstations to address their different security auditing requirements.
+Separate Group Policy Objects were created for domain controllers and workstations to standardize security auditing based on their respective monitoring requirements.
 
 Advanced Audit Policy settings were configured to record successful and failed authentication attempts, account management activity, security group changes, and process creation. PowerShell logging provides additional visibility into script execution.
 
@@ -46,15 +48,17 @@ To isolate the issue, I checked the following:
 - gpresult — Confirmed that the workstation received the GPO.
 - auditpol — Verified the effective audit policy settings.
 - ossec.conf — Reviewed the Wazuh agent's event collection configuration.
-
+- 
 After restarting WIN11-01, process creation events were generated and collected in Wazuh.
+
+This demonstrated the importance of verifying effective audit settings and actual event generation rather than relying solely on successful Group Policy application.
 
 
 **3. Log Collection**
 
 Sysmon on WIN11-01 uses the SwiftOnSecurity configuration to filter events and prioritize system activity relevant to security monitoring.
 
-The Wazuh agent groups collect logs from different Windows event channels based on what needs to be monitored on each system:
+Wazuh agent groups were configured to collect logs from different Windows event channels based on the monitoring requirements of each system:
 
 - Security: Login attempts and changes to user accounts and security groups.
 - PowerShell Operational: PowerShell commands and scripts.
@@ -64,10 +68,9 @@ The Wazuh agent groups collect logs from different Windows event channels based 
   
 <img width="713" height="495" alt="03-agent-config" src="https://github.com/user-attachments/assets/846097c2-b04a-4bcb-be90-52a698c90297" />
 
+Archive indexing was enabled in Wazuh to allow collected security events to be searched even when they did not trigger alerts. This provides additional evidence during investigations and helps identify potential detection gaps. However, archive indexing also increases storage requirements.
 
-Archive indexing was enabled in Wazuh to allow collected security events to be searched even when they did not trigger alerts. This provides additional evidence during investigations and helps identify potential detection gaps.
-Archive indexing does, however, increase storage requirements. In a production environment, event collection and retention policies should balance investigative visibility, storage capacity, and security requirements.
-
+In production, event collection and retention policies should balance investigative visibility, storage capacity, and organizational security requirements.
 
 **4. Security Event Validation**
 
@@ -84,17 +87,17 @@ Searching for the corresponding events in Wazuh confirmed that logs from both sy
 
 <img width="1587" height="972" alt="04-search-events" src="https://github.com/user-attachments/assets/2b729900-3d61-46ba-adb4-53a57555ba0b" />
 
+Validating event generation and collection helps identify monitoring gaps before relying on the collected data for threat detection and incident investigation.
 
 **5. Wazuh Dashboard**
 
-A custom Wazuh dashboard provides centralized visibility into domain authentication activity, security group changes, and PowerShell execution.
+A custom Wazuh dashboard was developed to provide centralized visibility into domain authentication activity, security group changes, and PowerShell execution. These visualizations help security analysts identify unusual authentication patterns, unexpected privilege changes, and PowerShell activity that may require further investigation.
 
-These visualizations help identify unusual authentication patterns, unexpected privilege changes, and PowerShell activity that may require further investigation.
-
-- Successful and failed logons
-- Failed logons by user account
-- Security group membership changes
-- PowerShell activity
+The dashboard includes:
+- Successful and failed logons.
+- Failed logons by user account.
+- Security group membership changes.
+- PowerShell activity.
 
 
 <img width="2235" height="923" alt="05-adsm-dashboard" src="https://github.com/user-attachments/assets/a705c0f2-3a93-4b23-9f94-bd2e2210605f" />
@@ -114,17 +117,17 @@ These visualizations help identify unusual authentication patterns, unexpected p
 
 **Scenario**
 
-The simulation involved attempting to authenticate against multiple domain accounts using the same incorrect password.
+A password spraying attack was simulated to evaluate the organization's ability to detect repeated authentication failures across multiple domain accounts. The simulation involved attempting to authenticate against multiple domain accounts using the same incorrect password.
 
 Unlike traditional brute-force attempts targeting a single account, password spraying distributes authentication attempts across multiple accounts to reduce the likelihood of triggering account lockout policies.
 
 **Detection and Investigation**
 
-Two custom Wazuh rules work together to detect password spraying:
+Two custom Wazuh rules were developed to correlate suspicious authentication activity across multiple domain accounts:
 
-- `100102` — Correlates repeated Kerberos authentication failures from the same source IP address involving different usernames within a 120-second timeframe.
-- `100103` — Correlates five authentication failures from the same source IP address across different usernames within 120 seconds.
-
+- 100102 — Correlates repeated Kerberos authentication failures from the same source IP address involving different usernames within a 120-second timeframe.
+- 100103 — Correlates five authentication failures from the same source IP address involving different usernames within 120 seconds.
+- 
 Reviewing the authentication events in Wazuh confirmed that the failures originated from the same IP address and targeted multiple domain accounts.
 
 **Detection Validation**
@@ -138,29 +141,35 @@ The rule produced the expected results in all three test scenarios.
 
 **Remediation**
 
-The domain password and account lockout policies were updated to strengthen authentication controls and limit repeated password attempts.
+Following the investigation, the domain password and account lockout policies were updated to strengthen authentication controls and limit repeated password attempts.
 
 - Minimum password length: Increased from 7 to 16 characters.
 - Account lockout threshold: 10 failed attempts.
 - Account lockout duration: 15 minutes.
 - Account lockout observation window: 15 minutes.
-
-Testing the updated policies confirmed that account lockout and unlock events (Event IDs 4740 and 4767) were collected in Wazuh.
+- 
+Testing the updated policies confirmed that account lockout and unlock events (Event IDs 4740 and 4767) were collected in Wazuh. These events provide additional visibility into account lockout activity and subsequent account recovery.
 
 **Recommendations**
 
 - Implement MFA where supported.
 - Monitor authentication failures across multiple accounts.
 - Investigate successful logons following suspicious authentication failures.
-- Fine-tune detection thresholds and account lockout policies to reduce security risks while minimizing disruptions to legitimate users.
+- Adjust detection thresholds and account lockout policies to reduce security risks while minimizing disruptions to legitimate users.
+  
+Account lockout policies alone are not sufficient to prevent password spraying because attackers can distribute login attempts across multiple accounts while remaining below individual account lockout thresholds.
 
-Account lockout policies alone are not enough to prevent password spraying, since attackers can spread out login attempts to remain below the lockout threshold.
+Centralized authentication monitoring and additional authentication controls are needed to address this risk.
 
-## Project Outcomes and Production Considerations##
+## Project Outcomes and Production Considerations
 
-This project demonstrates how Windows security auditing, endpoint monitoring, and centralized event collection support threat detection within an Active Directory environment.
+The integration of Active Directory and Wazuh establishes centralized security monitoring for the identity infrastructure of Woof Technologies.
+
+Group Policy, Sysmon, and role-specific log collection provide visibility into authentication activity, account management, security group changes, and process execution.
 
 Testing confirmed that security events could be generated, collected, indexed, and reviewed in Wazuh. The password spraying simulation also demonstrated the importance of correlating authentication activity across multiple accounts rather than evaluating individual failed logons in isolation.
 
-In a production environment, monitoring configurations and detection rules would need to be adjusted based on normal authentication patterns, system roles, log volume, and organizational security requirements.
+In production, monitoring configurations, log retention policies, and detection rules would need to be adjusted based on normal authentication patterns, system roles, log volume, and organizational security requirements.
+
+The next project builds on the existing infrastructure by establishing structured IT support operations, incident management, and resource access workflows using ServiceNow.
 
