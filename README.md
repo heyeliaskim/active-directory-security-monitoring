@@ -8,6 +8,8 @@ I integrated Active Directory with Wazuh and configured Group Policy, Sysmon, an
 
 A simulated password spraying attack was used to test custom detection rules, investigate suspicious login attempts, and evaluate domain authentication controls.
 
+All configurations and security testing were performed within the simulated Woof Technologies environment.
+
 ## Lab Architecture
 
 The security monitoring environment consists of three virtual machines running in VMware Workstation Pro:
@@ -110,20 +112,20 @@ The dashboard includes:
 - Detection Source: Wazuh — Rule 100103
 - MITRE ATT&CK: T1110.003 — Password Spraying
 - Target: Active Directory domain accounts
-- Classification: True Positive
+- Classification: True positive
 
 **Scenario**
 
 A password spraying attack was simulated to evaluate the organization's ability to detect repeated authentication failures across multiple domain accounts. The simulation involved attempting to authenticate against multiple domain accounts using the same incorrect password.
 
-Unlike traditional brute-force attempts targeting a single account, password spraying distributes authentication attempts across multiple accounts to reduce the likelihood of triggering account lockout policies.
+Unlike single-account brute-force attacks, password spraying distributes authentication attempts across multiple accounts to reduce the likelihood of triggering account lockout policies.
 
 **Detection and Investigation**
 
 Two custom Wazuh rules were developed to correlate suspicious authentication activity across multiple domain accounts:
 
 - 100102 — Detects Kerberos pre-authentication failures associated with incorrect passwords.
-- 100103 — Correlates authentication failures from the same source IP address involving different usernames within a 120-second window.
+- 100103 — 100103 — Correlates five authentication failures from the same source IP address involving different usernames within 120 seconds.
   
 Reviewing the authentication events in Wazuh confirmed that the failures originated from the same IP address and targeted multiple domain accounts.
 
