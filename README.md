@@ -48,7 +48,7 @@ To isolate the issue, I checked the following:
 - gpresult — Confirmed that the workstation received the GPO.
 - auditpol — Verified the effective audit policy settings.
 - ossec.conf — Reviewed the Wazuh agent's event collection configuration.
-- 
+  
 After restarting WIN11-01, process creation events were generated and collected in Wazuh.
 
 This demonstrated the importance of verifying effective audit settings and actual event generation rather than relying solely on successful Group Policy application.
@@ -77,6 +77,7 @@ In production, event collection and retention policies should balance investigat
 To verify the configuration, I tested successful and failed login attempts, made changes to domain accounts and security groups, and ran several PowerShell commands.
 
 Searching for the corresponding events in Wazuh confirmed that logs from both systems were being collected and indexed.
+
 - 4624 — Successful logon.
 - 4625 — Failed logon.
 - 4688 — Process creation.
@@ -125,9 +126,9 @@ Unlike traditional brute-force attempts targeting a single account, password spr
 
 Two custom Wazuh rules were developed to correlate suspicious authentication activity across multiple domain accounts:
 
-- 100102 — Correlates repeated Kerberos authentication failures from the same source IP address involving different usernames within a 120-second timeframe.
+- 100102 — Correlates repeated Kerberos authentication failures associated with incorrect passwords.
 - 100103 — Correlates five authentication failures from the same source IP address involving different usernames within 120 seconds.
-- 
+  
 Reviewing the authentication events in Wazuh confirmed that the failures originated from the same IP address and targeted multiple domain accounts.
 
 **Detection Validation**
@@ -137,7 +138,7 @@ The detection rule was tested against three authentication scenarios to evaluate
 - Repeated failed login attempts against a single account did not trigger a password spraying alert.
 - Failed login attempts below the configured threshold did not trigger a password spraying alert.
   
-The rule produced the expected results in all three test scenarios.
+The rule produced the expected results in all three test scenarios. Additional testing would be required to evaluate detection behavior when authentication attempts involve repeated usernames across multiple accounts.
 
 **Remediation**
 
@@ -147,7 +148,7 @@ Following the investigation, the domain password and account lockout policies we
 - Account lockout threshold: 10 failed attempts.
 - Account lockout duration: 15 minutes.
 - Account lockout observation window: 15 minutes.
-- 
+  
 Testing the updated policies confirmed that account lockout and unlock events (Event IDs 4740 and 4767) were collected in Wazuh. These events provide additional visibility into account lockout activity and subsequent account recovery.
 
 **Recommendations**
